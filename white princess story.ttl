@@ -1,0 +1,42 @@
+@prefix ex:   <http://example.org/fable/> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+# 이야기
+ex:SnowWhite
+    rdf:type ex:Story ;
+    rdfs:label "백설공주"@ko ;
+    ex:hasCharacter ex:SnowWhitePrincess ,
+                    ex:EvilQueen ,
+                    ex:SevenDwarfs ;
+    ex:hasEvent ex:PoisonAppleEvent ;
+    ex:hasMoral ex:KindnessWins .
+
+# 등장인물
+ex:SnowWhitePrincess
+    rdf:type ex:Character ;
+    rdfs:label "백설공주"@ko ;
+    ex:hasTrait "착하고 마음이 고운 공주"@ko .
+
+ex:EvilQueen
+    rdf:type ex:Character ;
+    rdfs:label "왕비"@ko ;
+    ex:hasTrait "질투가 많은 사람"@ko .
+
+ex:SevenDwarfs
+    rdf:type ex:Character ;
+    rdfs:label "일곱 난쟁이"@ko ;
+    ex:hasTrait "서로 도우며 착하게 사는 친구들"@ko .
+
+# 사건
+ex:PoisonAppleEvent
+    rdf:type ex:Event ;
+    rdfs:label "독사과 사건"@ko ;
+    ex:participant ex:SnowWhitePrincess ,
+                   ex:EvilQueen ;
+    ex:result "왕자의 도움으로 백설공주가 깨어남"@ko .
+
+# 교훈
+ex:KindnessWins
+    rdf:type ex:Moral ;
+    rdfs:label "착한 마음은 결국 좋은 결과를 가져온다"@ko .
