@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>백설공주 이야기 나라</title>
+
+    <!-- Google Fonts: 귀여운 글씨체 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Jua&display=swap" rel="stylesheet">
+
+    <!-- Vis.js & N3.js -->
+    <script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+    <script src="https://unpkg.com/n3/browser/n3.min.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #FFF0F5;
+            /* Lavender Blush */
+            --point-color: #FF69B4;
+            /* Hot Pink */
+            --chat-bg: #E0F7FA;
+            --text-color: #5D4037;
+        }
+
+        body {
+            font-family: 'Jua', sans-serif;
+            background-color: var(--bg-color);
+            background-image: radial-gradient(#FFB6C1 15%, transparent 16%), radial-gradient(#87CEEB 15%, transparent 16%);
+            background-size: 60px 60px;
+            background-position: 0 0, 30px 30px;
+            color: var(--text-color);
+            margin: 0;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+        }
+
+        /* 왼쪽 사이드바 (설명 & 채팅) */
+        .sidebar {
+            width: 400px;
+            background: rgba(255, 255, 255, 0.95);
+            margin: 20px;
+            border-radius: 30px;
+            border: 5px solid #FFD1DC;
+            box-shadow: 10px 10px 0px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            z-index: 10;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            border-bottom: 3px dashed #FFD1DC;
+            padding-bottom: 10px;
+        }
+
+        h1 {
+            font-family: 'Gaegu', cursive;
+            font-size: 2.5rem;
+            color: #FF69B4;
+            margin: 0;
+            text-shadow: 2px 2px 0px #FFF;
+        }
+
+        p.subtitle {
+            font-size: 1.1rem;
+            color: #888;
+            margin-top: 5px;
+        }
+
+        /* 범례 (Legend) */
+        .legend-box {
+            background: #FFF9C4;
+            padding: 15px;
+            border-radius: 20px;
+            margin-bottom: 15px;
+            border: 3px solid #FFF176;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .legend-item {
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            background: white;
+            padding: 5px 10px;
+            border-radius: 15px;
+            box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.05);
+        }
+
+        .dot {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            margin-right: 8px;
+            border: 2px solid rgba(0, 0, 0, 0.1);
+        }
+
+        /* 채팅창 */
+        .chat-area {
+            flex-grow: 1;
+            background: #F0F4C3;
+            border-radius: 20px;
+            border: 3px solid #DCE775;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .chat-header {
+            background: #DCE775;
+            color: #555;
+            padding: 10px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .messages {
+            flex-grow: 1;
+            padding: 15px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .msg {
+            max-width: 80%;
+            padding: 10px 15px;
+            border-radius: 20px;
+            font-size: 1rem;
+            line-height: 1.4;
+            position: relative;
+            box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.05);
+        }
+
+        .bot {
+            background: #FFFFFF;
+            align-self: flex-start;
+            border-top-left-radius: 5px;
+            border: 2px solid #FFF;
+        }
+
+        .user {
+            background: #FFCCBC;
+            align-self: flex-end;
+            border-top-right-radius: 5px;
+            border: 2px solid #FFAB91;
+        }
+
+        .input-zone {
+            padding: 10px;
+            background: white;
+            display: flex;
+            gap: 5px;
+            border-top: 3px solid #DCE775;
+        }
+
+        input {
+            flex-grow: 1;
+            padding: 10px 15px;
+            border: 2px solid #DDD;
+            border-radius: 25px;
+            font-family: 'Jua', sans-serif;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: #FF69B4;
+        }
+
+        button.send-btn {
+            background: #FF69B4;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            padding: 0 20px;
+            font-family: 'Jua', sans-serif;
+            font-size: 1.1rem;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #C2185B;
+            transition: all 0.1s;
+        }
+
+        button.send-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #C2185B;
+        }
+
+        /* 그래프 영역 */
+        #mynetwork {
+            flex-grow: 1;
+            height: 100%;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="sidebar">
+        <div class="header">
+            <h1>🏰 백설공주 이야기</h1>
+            <p class="subtitle">그래프를 눌러보거나 질문해봐요!</p>
+        </div>
+
+        <div class="legend-box">
+            <div class="legend-item">
+                <div class="dot" style="background: #FFD700;"></div>이야기
+            </div>
+            <div class="legend-item">
+                <div class="dot" style="background: #81D4FA;"></div>등장인물
+            </div>
+            <div class="legend-item">
+                <div class="dot" style="background: #EF9A9A;"></div>사건
+            </div>
+            <div class="legend-item">
+                <div class="dot" style="background: #A5D6A7;"></div>교훈
+            </div>
+        </div>
+
+        <div class="chat-area">
+            <div class="chat-header">😺 궁금한 건 뭐든지 물어봐!</div>
+            <div class="messages" id="chat-box">
+                <div class="msg bot">
+                    안녕 친구들! 난 이야기 요정이야. 🧚‍♀️<br>
+                    백설공주 이야기에 대해 궁금한 게 있니?
+                </div>
+            </div>
+            <div class="input-zone">
+                <input type="text" id="user-input" placeholder="여기에 질문을 입력해줘..." onkeypress="handleKey(event)">
+                <button class="send-btn" onclick="sendMessage()">전송</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="mynetwork"></div>
+
+    <script>
+        // 데이터
+        const ttlData = `
+@prefix ex:   <http://example.org/fable/> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+ex:SnowWhite
+    rdf:type ex:Story ;
+    rdfs:label "백설공주 이야기"@ko ;
+    ex:hasCharacter ex:SnowWhitePrincess , ex:EvilQueen , ex:SevenDwarfs ;
+    ex:hasEvent ex:PoisonAppleEvent ;
+    ex:hasMoral ex:KindnessWins .
+
+ex:SnowWhitePrincess
+    rdf:type ex:Character ;
+    rdfs:label "👸 백설공주"@ko ;
+    ex:hasTrait "마음씨가 착하고 아름다워요"@ko .
+
+ex:EvilQueen
+    rdf:type ex:Character ;
+    rdfs:label "🧙‍♀️ 왕비"@ko ;
+    ex:hasTrait "거울을 보며 질투해요"@ko .
+
+ex:SevenDwarfs
+    rdf:type ex:Character ;
+    rdfs:label "👷 일곱 난쟁이"@ko ;
+    ex:hasTrait "숲속에서 서로 도우며 살아요"@ko .
+
+ex:PoisonAppleEvent
+    rdf:type ex:Event ;
+    rdfs:label "🍎 독사과 사건"@ko ;
+    ex:participant ex:SnowWhitePrincess , ex:EvilQueen ;
+    ex:result "왕자님의 키스로 깨어났어요"@ko .
+
+ex:KindnessWins
+    rdf:type ex:Moral ;
+    rdfs:label "착한 마음은 복을 받아요"@ko .
+        `;
+
+        const EX = 'http://example.org/fable/';
+        const RDFS = 'http://www.w3.org/2000/01/rdf-schema#';
+
+        let network, nodes, edges;
+        const store = new N3.Store();
+        const parser = new N3.Parser();
+
+        parser.parse(ttlData, (error, quad, prefixes) => {
+            if (quad) store.addQuad(quad);
+            else drawGraph();
+        });
+
+        function getLabel(term) {
+            if (term.termType === 'Literal') return term.value;
+            const labels = store.getQuads(term, N3.DataFactory.namedNode(RDFS + 'label'), null, null);
+            if (labels.length > 0) return labels[0].object.value;
+            return term.value.split(/[\/#]/).pop();
+        }
+
+        function getNodeType(term) {
+            const types = store.getQuads(term, N3.DataFactory.namedNode('http://www.w3.org/1999/02/22-rdf-syntax-ns#type'), null, null);
+            if (types.length > 0) return types[0].object.value;
+            return null;
+        }
+
+        function drawGraph() {
+            nodes = new vis.DataSet();
+            edges = new vis.DataSet();
+            const added = new Set();
+
+            store.forEach(q => {
+                const s = q.subject;
+                const p = q.predicate;
+                const o = q.object;
+
+                // 주어 노드 추가
+                if (!added.has(s.value)) {
+                    nodes.add(createNode(s));
+                    added.add(s.value);
+                }
+                // 목적어 노드 추가
+                if (!added.has(o.value)) {
+                    nodes.add(createNode(o));
+                    added.add(o.value);
+                }
+
+                // 화살표
+                edges.add({
+                    from: s.value,
+                    to: o.value,
+                    arrows: { to: { enabled: true, scaleFactor: 1.2 } },
+                    color: { color: '#BCAAA4', opacity: 0.6 },
+                    width: 2,
+                    dashes: true
+                });
+            });
+
+            const container = document.getElementById('mynetwork');
+            const data = { nodes, edges };
+            const options = {
+                nodes: {
+                    borderWidth: 4,
+                    shadow: true,
+                    font: { face: 'Jua', size: 20, color: '#5D4037' }
+                },
+                physics: {
+                    stabilization: false,
+                    barnesHut: { springLength: 200, springConstant: 0.04 }
+                },
+                interaction: { hover: true }
+            };
+            network = new vis.Network(container, data, options);
+
+            // 클릭 이벤트
+            network.on("click", function (params) {
+                if (params.nodes.length > 0) {
+                    const label = nodes.get(params.nodes[0]).label;
+                    document.getElementById('user-input').value = label + " 어때요? 😮";
+                }
+            });
+        }
+
+        function createNode(term) {
+            const label = getLabel(term);
+            const type = getNodeType(term);
+
+            let color = '#E0E0E0';
+            let shape = 'dot';
+            let size = 25;
+
+            if (term.termType === 'Literal') {
+                return {
+                    id: term.value,
+                    label: wrapText(term.value, 15),
+                    shape: 'box',
+                    color: { background: '#FFF', border: '#FFCCBC' },
+                    font: { size: 16 },
+                    margin: 10
+                };
+            }
+
+            if (type && type.includes('Story')) { color = '#FFD700'; size = 40; } // Gold
+            if (type && type.includes('Character')) { color = '#81D4FA'; size = 30; } // Light Blue
+            if (type && type.includes('Event')) { color = '#EF9A9A'; size = 25; } // Red
+            if (type && type.includes('Moral')) { color = '#A5D6A7'; size = 25; } // Green
+
+            return {
+                id: term.value,
+                label: label,
+                color: { background: color, border: '#FFF' },
+                shape: shape,
+                size: size
+            };
+        }
+
+        function wrapText(str, width) {
+            if (str.length > width) return str.substring(0, width) + '...';
+            return str;
+        }
+
+        /* 챗봇 로직 */
+        function handleKey(e) { if (e.key === 'Enter') sendMessage(); }
+
+        function appendMsg(text, sender) {
+            const box = document.getElementById('chat-box');
+            const div = document.createElement('div');
+            div.className = `msg ${sender}`;
+            div.innerHTML = text;
+            box.appendChild(div);
+            box.scrollTop = box.scrollHeight;
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('user-input');
+            const q = input.value.trim();
+            if (!q) return;
+
+            appendMsg(q, 'user');
+            input.value = '';
+
+            setTimeout(() => {
+                const ans = generateResponse(q);
+                appendMsg(ans, 'bot');
+            }, 600);
+        }
+
+        function generateResponse(q) {
+            if (q.match(/누가|등장|친구들/)) return "여기엔 <strong>백설공주👸</strong>, <strong>왕비🧙‍♀️</strong>, 그리고 <strong>일곱 난쟁이👷</strong> 친구들이 나와요!";
+            if (q.match(/백설|공주/)) return findInfo(EX + 'SnowWhitePrincess', '백설공주님');
+            if (q.match(/왕비|마녀/)) return findInfo(EX + 'EvilQueen', '왕비님');
+            if (q.match(/난쟁이/)) return findInfo(EX + 'SevenDwarfs', '난쟁이 친구들');
+            if (q.match(/독사과|사건/)) {
+                focusNode(EX + 'PoisonAppleEvent');
+                return "<strong>🍎 독사과 사건</strong>! 왕비님이 준 사과를 먹고 쓰러졌지만, 왕자님이 구해주셨어요.";
+            }
+            if (q.match(/교훈|배울/)) return "착하게 살면 복을 받는다는 거예요! 💖";
+
+            return "음? 잘 모르겠어요. '누가 나와?'라고 물어봐 줄래요? 🐣";
+        }
+
+        function findInfo(id, name) {
+            const node = N3.DataFactory.namedNode(id);
+            const traits = store.getQuads(node, N3.DataFactory.namedNode(EX + 'hasTrait'), null, null);
+            if (traits.length > 0) {
+                focusNode(id);
+                return `<strong>${name}</strong>은(는) ${traits[0].object.value}래요! ✨`;
+            }
+            return `음, ${name}에 대해서는 잘 모르겠어요.`;
+        }
+
+        function focusNode(id) {
+            network.selectNodes([id]);
+            network.focus(id, { scale: 1.5, animation: true });
+        }
+    </script>
+</body>
+
+</html>
